@@ -2,6 +2,7 @@
 #include "ch32fun.h"
 #include "ADC.h"
 #include <stdint.h>
+#include <stdio.h>
 
 #define ADC_MAX             4095.0f
 #define ADC_VREF            3.3f
@@ -174,6 +175,7 @@ int main(void)
         Temperature_Read();
 
         uint8_t tps_percentage = Get_TPS();
+        printf("TPS: %u%%\r\n", (unsigned int)tps_percentage);
 
         // Use tps_percentage here
         // Example: send it through UART or use it in your logic
