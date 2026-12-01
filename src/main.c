@@ -1,8 +1,6 @@
-
 #include "ch32fun.h"
 #include "ADC.h"
 #include <stdint.h>
-#include <stdio.h>
 
 #define ADC_MAX             4095.0f
 #define ADC_VREF            3.3f
@@ -14,6 +12,47 @@
 #define NTC_FIXED_RESISTOR  200000.0f
 
 #define TPS_DIVIDER_GAIN 2.0f
+
+/* ================= UART (USART1: TX = PA9, RX = PA10) ================= */
+
+#define UART_BAUD 115200
+
+static void UART_Init(void)
+{
+    RCC->APB2PCENR |= (1 << 2) | (1 << 14);      // GPIOA + USART1 clocks on
+
+    GPIOA->CFGHR &= ~(0xF << 4);                 // PA9  = TX
+    GPIOA->CFGHR |=  (0xB << 4);                 //        AF push pull, 50 MHz
+    GPIOA->CFGHR &= ~(0xF << 8);                 // PA10 = RX
+    GPIOA->CFGHR |=  (0x4 << 8);                 //        floating input
+
+    USART1->CTLR1 = 0;
+    USART1->CTLR2 = 0;                           // 1 stop bit
+    USART1->CTLR3 = 0;                           // no flow control
+    USART1->BRR   = (FUNCONF_SYSTEM_CORE_CLOCK + UART_BAUD / 2) / UART_BAUD;
+    USART1->CTLR1 = (1 << 13) | (1 << 3) | (1 << 2);  // UE + TE + RE
+}
+
+static void UART_PutChar(char c)
+{
+    while (!(USART1->STATR & (1 << 7)));         // wait TXE
+    USART1->DATAR = c;
+}
+
+static void UART_PutString(const char *s)
+{
+    while (*s) UART_PutChar(*s++);
+}
+
+static void UART_PutNumber(uint32_t n)
+{
+    char buf[11];
+    int i = 0;
+    do { buf[i++] = '0' + (n % 10); n /= 10; } while (n);
+    while (i) UART_PutChar(buf[--i]);
+}
+
+/* ===================================================================== */
 
 static uint16_t tps_raw = 0;
 static uint16_t tps_zero_raw = 0;
@@ -168,17 +207,25 @@ uint8_t Get_TPS(void)
 int main(void)
 {
     SystemInit();
+    UART_Init();
     Temperature_ADC_Init();
+
+    UART_PutString("\r\nTPS monitor started\r\n");
+    UART_PutString("TPS zero raw: ");
+    UART_PutNumber(tps_zero_raw);
+    UART_PutString("\r\n");
 
     while(1)
     {
         Temperature_Read();
 
         uint8_t tps_percentage = Get_TPS();
-        printf("TPS: %u%%\r\n", (unsigned int)tps_percentage);
 
-        // Use tps_percentage here
-        // Example: send it through UART or use it in your logic
+        UART_PutString("TPS: ");
+        UART_PutNumber(tps_percentage);
+        UART_PutString(" %  (raw ");
+        UART_PutNumber(tps_raw);
+        UART_PutString(")\r\n");
 
         Delay_Ms(500);
     }

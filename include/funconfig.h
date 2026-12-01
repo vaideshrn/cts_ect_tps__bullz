@@ -1,15 +1,9 @@
-#ifndef _FUNCONF_H
-#define _FUNCONF_H
+#ifndef _FUNCONFIG_H
+#define _FUNCONFIG_H
 
-// Target the CH32V203 architecture
-#ifndef CH32V20x
-#define CH32V20x
-#endif
-
-// Set the system clock to 72MHz
-#define FUNCONF_SYSTEM_CORE_CLOCK 72000000
-
-// We will use manual UART setup to avoid SetupDebugPrintf errors
-#define FUNCONF_USE_UARTPRINTF    0
+// Route printf() to USART1 (TX = PA9 on CH32V203). This also provides _write.
+#define FUNCONF_USE_UARTPRINTF    1
+#define FUNCONF_USE_DEBUGPRINTF   0
+#define FUNCONF_UART_PRINTF_BAUD  115200
 
 #endif
