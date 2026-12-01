@@ -52,6 +52,25 @@ static void UART_PutNumber(uint32_t n)
     while (i) UART_PutChar(buf[--i]);
 }
 
+static void UART_PutTemp(float t)
+{
+    if (t < 0.0f)
+    {
+        UART_PutChar('-');
+        t = -t;
+    }
+    int32_t whole = (int32_t)t;
+    int32_t frac  = (int32_t)((t - (float)whole) * 10.0f + 0.5f);
+    if (frac >= 10)
+    {
+        whole++;
+        frac = 0;
+    }
+    UART_PutNumber((uint32_t)whole);
+    UART_PutChar('.');
+    UART_PutNumber((uint32_t)frac);
+}
+
 /* ===================================================================== */
 
 static uint16_t tps_raw = 0;
@@ -208,9 +227,11 @@ int main(void)
 {
     SystemInit();
     UART_Init();
+    UART_PutString("\r\nUART OK\r\n");
+
     Temperature_ADC_Init();
 
-    UART_PutString("\r\nTPS monitor started\r\n");
+    UART_PutString("TPS monitor started\r\n");
     UART_PutString("TPS zero raw: ");
     UART_PutNumber(tps_zero_raw);
     UART_PutString("\r\n");
@@ -223,9 +244,15 @@ int main(void)
 
         UART_PutString("TPS: ");
         UART_PutNumber(tps_percentage);
-        UART_PutString(" %  (raw ");
+        UART_PutString("% (raw ");
         UART_PutNumber(tps_raw);
-        UART_PutString(")\r\n");
+        UART_PutString(") | CTS1: ");
+        UART_PutTemp(cts1_celsius);
+        UART_PutString("C | CTS2: ");
+        UART_PutTemp(cts2_celsius);
+        UART_PutString("C | ECT: ");
+        UART_PutTemp(ect_celsius);
+        UART_PutString("C\r\n");
 
         Delay_Ms(500);
     }

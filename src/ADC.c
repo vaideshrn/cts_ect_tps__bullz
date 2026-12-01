@@ -39,21 +39,30 @@ static void ADC_PinConfig(uint8_t channel)
 
 void ADC_Init(void)
 {
-    /* 1. Enable ADC clock (Bit 9 of APB2PCENR) in {clock.c} */
-    /* 2. ADCCLK Prescaler: PCLK2 / 6 (72MHz / 6 = 12MHz <= 14MHz max) in clock.c */
+    /* 1. Enable ADC1 clock (Bit 9 of APB2PCENR) */
+    RCC->APB2PCENR |= (1 << 9);
+
+    /* 2. ADCCLK Prescaler: PCLK2 / 6 (bits 15:14 = 10b in CFGR0) */
+    RCC->CFGR0 &= ~(0x3 << 14);
+    RCC->CFGR0 |=  (0x2 << 14);
+
     /* 3. Power on ADC analog circuitry */
     ADC1->CTLR2 |= (1 << 0);                        // ADON = 1
     Delay_Us(10);                                   // Stabilization delay
+
     /* 4. Reset & run hardware calibration */
     ADC1->CTLR2 |= (1 << 3);                        // RSTCAL = 1
     while (ADC1->CTLR2 & (1 << 3));
     ADC1->CTLR2 |= (1 << 2);                        // CAL = 1
     while (ADC1->CTLR2 & (1 << 2));
+
     /* 5. Enable End-of-Conversion Interrupt (Bit 5 of CTLR1) */
     ADC1->CTLR1 |= (1 << 5);
+
     /* 6. Enable ADC interrupt in PFIC (IRQ34 is ADC1_2_IRQn) */
     NVIC_EnableIRQ(ADC1_2_IRQn);
 }
+
 bool ADC_AddChannel(uint8_t channel)
 {
     if (channelCount >= MAX_CONFIGURED_CHANNELS || channel >= TOTAL_ADC_CHANNELS)
