@@ -1,16 +1,13 @@
 #include "ADC.h"
 #include "ch32fun.h"
-#include <stdio.h>
 #include <stdbool.h>
 
 #define MAX_CONFIGURED_CHANNELS 16
 #define TOTAL_ADC_CHANNELS      18 // Channels 0 to 17 (including internal sensors)
 
-static uint8_t           channelList[MAX_CONFIGURED_CHANNELS];
-static volatile uint16_t convertedValues[TOTAL_ADC_CHANNELS];
-static volatile uint8_t  channelCount = 0;
-static volatile uint8_t  currentIndex = 0;
-static volatile bool     adcRunning   = false;
+static uint8_t       channelList[MAX_CONFIGURED_CHANNELS];
+static uint8_t       channelCount = 0;
+static volatile bool adcRunning   = false;
 
 /* Helper: Configure target pin to Analog Input (MODE=00b, CNF=00b) */
 static void ADC_PinConfig(uint8_t channel)
@@ -56,11 +53,9 @@ void ADC_Init(void)
     ADC1->CTLR2 |= (1 << 2);                        // CAL = 1
     while (ADC1->CTLR2 & (1 << 2));
 
-    /* 5. Enable End-of-Conversion Interrupt (Bit 5 of CTLR1) */
-    ADC1->CTLR1 |= (1 << 5);
-
-    /* 6. Enable ADC interrupt in PFIC (IRQ34 is ADC1_2_IRQn) */
-    NVIC_EnableIRQ(ADC1_2_IRQn);
+    /* 5. Select software trigger (EXTSEL = 111b) and enable external trigger (EXTTRIG = 1) */
+    ADC1->CTLR2 &= ~(0x07 << 17);
+    ADC1->CTLR2 |=  (0x07 << 17) | (1 << 20);
 }
 
 bool ADC_AddChannel(uint8_t channel)
@@ -96,23 +91,7 @@ void ADC_SetSample(uint8_t channel, uint8_t sampleTime)
 void ADC_Start(void)
 {
     if (channelCount == 0) return;
-
     adcRunning = true;
-    currentIndex = 0;
-
-    /* Sequence length: 1 conversion (L[3:0] in RSQR1 = 0000b) */
-    ADC1->RSQR1 &= ~(0x0F << 20);
-
-    /* Set first channel in sequence Rank 1 */
-    ADC1->RSQR3 = (channelList[0] & 0x1F);
-
-    /* Select software trigger (EXTSEL = 111b) and enable external trigger (EXTTRIG = 1) */
-    ADC1->CTLR2 &= ~(0x07 << 17);
-    ADC1->CTLR2 |=  (0x07 << 17) | (1 << 20);
-
-    /* Clear lingering status flags, then fire software conversion */
-    ADC1->STATR = 0;
-    ADC1->CTLR2 |= (1 << 22);                       // SWSTART = 1
 }
 
 void ADC_Stop(void)
@@ -125,44 +104,27 @@ void ADC_ClearChannels(void)
 {
     ADC_Stop();
     channelCount = 0;
-    currentIndex = 0;
 }
 
 uint16_t ADC_GetValue(uint8_t channel)
 {
-    if (channel < TOTAL_ADC_CHANNELS)
+    if (channel >= TOTAL_ADC_CHANNELS)
     {
-        return convertedValues[channel];
+        return 0;
     }
-    return 0;
-}
 
-/* QingKe RISC-V fast hardware interrupt */
-void ADC1_2_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
-void ADC1_2_IRQHandler(void)
-{
-    if (ADC1->STATR & (1 << 1))                     // EOC flag (Bit 1)
-    {
-        /* Reading RDATAR clears the EOC flag automatically */
-        uint16_t val = (uint16_t)(ADC1->RDATAR & 0x0FFF);
-        convertedValues[channelList[currentIndex]] = val;
+    /* Sequence length: 1 conversion (L[3:0] in RSQR1 = 0000b) */
+    ADC1->RSQR1 &= ~(0x0F << 20);
 
-        if (!adcRunning)
-        {
-            return;
-        }
+    /* Select target channel in Rank 1 */
+    ADC1->RSQR3 = (channel & 0x1F);
 
-        /* Advance to next registered channel */
-        currentIndex++;
-        if (currentIndex >= channelCount)
-        {
-            currentIndex = 0;
-        }
+    /* Clear status flags and start conversion */
+    ADC1->STATR = 0;
+    ADC1->CTLR2 |= (1 << 22);                       // SWSTART = 1
 
-        /* Queue the next channel in Rank 1 */
-        ADC1->RSQR3 = (channelList[currentIndex] & 0x1F);
+    /* Wait for End-of-Conversion (EOC, Bit 1) */
+    while (!(ADC1->STATR & (1 << 1)));
 
-        /* Start next conversion */
-        ADC1->CTLR2 |= (1 << 22);                   // SWSTART = 1
-    }
+    return (uint16_t)(ADC1->RDATAR & 0x0FFF);
 }
