@@ -1,6 +1,6 @@
-
 #include "ch32fun.h"
 #include "ADC.h"
+#include "clock.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
@@ -200,6 +200,8 @@ uint16_t Get_TPS(void)
 int main(void)
 {
     SystemInit();
+
+    Clock_Init();
 
     UART_Init();
 

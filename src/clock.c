@@ -28,9 +28,9 @@ uint8_t Clock_Init(void)
     // 5. HSE clock is not divided
     RCC->CFGR0 &= ~(1U << 17);
 
-    // 6. Configure PLL multiplier = 18
+    // 6. Configure PLL multiplier = 9
     RCC->CFGR0 &= ~(0xFU << 18);
-    RCC->CFGR0 |=  (15U << 18);
+    RCC->CFGR0 |=  (7U << 18);
 
     // 7. Enable PLL
     RCC->CTLR |= (1U << 24);
