@@ -5,55 +5,31 @@ volatile int8_t direction = 1;
 
 // === INITIALIZATION ===
 
-// void TIM1_red_Init(void)
-// {
-//     /* Enable Peripheral Clocks */
-//     RCC->APB2PCENR |= RCC_APB2Periph_GPIOA | RCC_APB2Periph_AFIO | RCC_APB2Periph_TIM1;
-
-//     /* PA8 -> Alternate Function Push-Pull (0xB = 50MHz AF-PP) */
-//     GPIOA->CFGHR &= ~(0xF << ((8 - 8) * 4));
-//     GPIOA->CFGHR |=  (0xB << ((8 - 8) * 4));
-// }
-
-// void TIM1_green_Init(void)
-// {
-//     /* Enable Peripheral Clocks */
-//     RCC->APB2PCENR |= RCC_APB2Periph_GPIOA | RCC_APB2Periph_AFIO | RCC_APB2Periph_TIM1;
-
-//     /* PA9 -> Alternate Function Push-Pull (0xB = 50MHz AF-PP) */
-//     GPIOA->CFGHR &= ~(0xF << ((9 - 8) * 4));
-//     GPIOA->CFGHR |=  (0xB << ((9 - 8) * 4));
-// }
-
 void TIM1_red_Init(void)
 {
-    RCC->APB2PCENR |= RCC_IOPAEN;
+    /* Enable Peripheral Clocks */
+    RCC->APB2PCENR |= RCC_IOPBEN;
     RCC->APB2PCENR |= RCC_AFIOEN;
     RCC->APB2PCENR |= RCC_TIM1EN;
-    /* PA8 -> TIM1_CH1 -> RED */
-    GPIOA->CFGHR &= ~(0xF << (0 * 4));
-    GPIOA->CFGHR |=  (0xB << (0 * 4));
 
+    /* PB14 -> Alternate Function Push-Pull */
+    GPIOB->CFGHR &= ~(0xF << ((14 - 8) * 4));
+    GPIOB->CFGHR |=  (0xB << ((14 - 8) * 4));
 }
+
 void TIM1_green_Init(void)
 {
-    RCC->APB2PCENR |= RCC_IOPAEN;
+    /* Enable Peripheral Clocks */
+    RCC->APB2PCENR |= RCC_IOPBEN;
     RCC->APB2PCENR |= RCC_AFIOEN;
     RCC->APB2PCENR |= RCC_TIM1EN;
-    /* PA9 -> TIM1_CH2 -> GREEN */
-    GPIOA->CFGHR &= ~(0xF << (1 * 4));
-    GPIOA->CFGHR |=  (0xB << (1 * 4));
+
+    /* PB13 -> Alternate Function Push-Pull */
+    GPIOB->CFGHR &= ~(0xF << ((13 - 8) * 4));
+    GPIOB->CFGHR |=  (0xB << ((13 - 8) * 4));
 }
 
-void TIM1_blue_Init(void)
-{
-    /* Enable Peripheral Clocks */
-    RCC->APB2PCENR |= RCC_APB2Periph_GPIOA | RCC_APB2Periph_AFIO | RCC_APB2Periph_TIM1;
 
-    /* PA10 -> Alternate Function Push-Pull (0xB = 50MHz AF-PP) */
-    GPIOA->CFGHR &= ~(0xF << ((10 - 8) * 4));
-    GPIOA->CFGHR |=  (0xB << ((10 - 8) * 4));
-}
 // === BLINK FUNCTIONS (100% Hardware Driven) ===
 
 void TIM1_red_Blink(void)

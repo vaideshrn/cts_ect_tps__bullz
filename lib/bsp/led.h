@@ -4,7 +4,7 @@
 #include "ch32fun.h"
 #include <stdint.h>
 
-#define PWM_ATRLR       499
+#define PWM_ATRLR       999
 #define PWM_PSC         143
 
 void TIM1_red_Init(void);
